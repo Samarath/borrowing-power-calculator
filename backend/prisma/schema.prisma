@@ -1,0 +1,62 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ApplicantType {
+  single
+  couple
+}
+
+model LenderRule {
+  id                       String   @id @default(cuid())
+  code                     String   @unique // "A", "B", "C"
+  name                     String   // "Lender A", etc.
+  interestRate             Float    // Annual % (e.g. 6.09)
+  assessmentBuffer         Float    // Annual % added to rate (e.g. 3.0)
+  rentalIncomeShare        Float    // % of rental income counted (e.g. 80)
+  creditCardCommitmentRate Float    // Monthly % of total limit (e.g. 3.0)
+  minLivingSingle          Float    // AUD / month
+  minLivingCouple          Float    // AUD / month
+  extraPerDependant        Float    // AUD / month per dependant
+  maxDti                   Float    // Multiple of gross annual income (e.g. 6)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+}
+
+model Scenario {
+  id                     String        @id @default(cuid())
+  name                   String
+  applicantType          ApplicantType
+  dependants             Int
+  netMonthlyIncome       Float
+  grossAnnualIncome      Float
+  rentalMonthlyIncome    Float
+  declaredLivingExpenses Float
+  existingLoanRepayments Float
+  existingLoanBalances   Float
+  creditCardLimits       Float
+  loanTermYears          Int           @default(30)
+  results                Json
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+}
+
+model AiCallLog {
+  id               String   @id @default(cuid())
+  scenarioId       String?
+  promptVersion    String
+  model            String
+  toolsCalled      String[]
+  latencyMs        Int
+  promptTokens     Int?
+  completionTokens Int?
+  success          Boolean
+  errorMessage     String?
+  createdAt        DateTime @default(now())
+}
