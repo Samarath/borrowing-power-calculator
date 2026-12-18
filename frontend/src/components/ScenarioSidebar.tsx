@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Bookmark, FolderOpen, Plus, Save, Trash2 } from 'lucide-react';
 import type { SavedScenario } from '@/types/calculator';
 
@@ -36,13 +36,10 @@ export function ScenarioSidebar({
   const activeScenario =
     scenarios.find((s) => s.id === activeScenarioId) ?? null;
 
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() =>
+    activeScenario ? activeScenario.name : '',
+  );
   const [nameError, setNameError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setName(activeScenario ? activeScenario.name : '');
-    setNameError(null);
-  }, [activeScenario]);
 
   async function handleSave(mode: 'new' | 'update') {
     const trimmed = name.trim();

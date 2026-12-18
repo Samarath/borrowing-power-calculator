@@ -20,6 +20,7 @@ export default function HomePage() {
   const [summary, setSummary] = useState<CalculationSummary | null>(null);
   const [scenarios, setScenarios] = useState<SavedScenario[]>([]);
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
+  const [formKey, setFormKey] = useState(0);
 
   const [calculating, setCalculating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -51,15 +52,42 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    void runCalculation(DEFAULT_INPUTS);
-    void refreshScenarios();
-  }, [runCalculation, refreshScenarios]);
+    let cancelled = false;
+
+    async function loadInitialData() {
+      try {
+        const [result, list] = await Promise.all([
+          api.calculate(DEFAULT_INPUTS),
+          api.listScenarios().catch(() => [] as SavedScenario[]),
+        ]);
+        if (!cancelled) {
+          setSummary(result);
+          setScenarios(list);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setBannerError(
+            err instanceof Error
+              ? err.message
+              : 'Failed to calculate borrowing power',
+          );
+        }
+      }
+    }
+
+    void loadInitialData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleSaveNew(name: string) {
     setSaving(true);
     setBannerError(null);
     try {
       const created = await api.createScenario(name, inputs);
+      setScenarios((prev) => [created, ...prev]);
       setActiveScenarioId(created.id);
       setSummary(created.results);
       await refreshScenarios();
@@ -107,6 +135,7 @@ export default function HomePage() {
       loanTermYears: scenario.loanTermYears,
     };
     setInputs(loadedInputs);
+    setFormKey((k) => k + 1);
     setSummary(scenario.results);
     setBannerError(null);
   }
@@ -128,8 +157,12 @@ export default function HomePage() {
 
   function handleNewBlank() {
     setActiveScenarioId(null);
+    setFormKey((k) => k + 1);
     void runCalculation(DEFAULT_INPUTS);
   }
+
+  const activeScenario =
+    scenarios.find((s) => s.id === activeScenarioId) ?? null;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -169,11 +202,13 @@ export default function HomePage() {
           {/* Left Column: Inputs + Saved Scenarios */}
           <div className="space-y-6 lg:col-span-4">
             <ClientForm
+              key={formKey}
               inputs={inputs}
               loading={calculating}
               onSubmit={(nextInputs) => void runCalculation(nextInputs)}
             />
             <ScenarioSidebar
+              key={`${activeScenarioId ?? 'new'}-${activeScenario?.name ?? ''}`}
               scenarios={scenarios}
               activeScenarioId={activeScenarioId}
               saving={saving}

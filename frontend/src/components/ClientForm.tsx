@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Calculator, RotateCcw } from 'lucide-react';
 import type { ApplicantType, ClientInputs } from '@/types/calculator';
 
@@ -91,11 +91,6 @@ function toFormStrings(inputs: ClientInputs): FormStrings {
 export function ClientForm({ inputs, loading, onSubmit }: ClientFormProps) {
   const [form, setForm] = useState<FormStrings>(() => toFormStrings(inputs));
   const [errors, setErrors] = useState<FieldErrors>({});
-
-  useEffect(() => {
-    setForm(toFormStrings(inputs));
-    setErrors({});
-  }, [inputs]);
 
   function updateField<K extends keyof FormStrings>(
     key: K,
