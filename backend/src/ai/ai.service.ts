@@ -15,7 +15,7 @@ import { LendersService } from '../lenders/lenders.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AskAiDto } from './dto/ask-ai.dto';
 
-const PROMPT_VERSION = 'v1.0';
+const PROMPT_VERSION = 'v1.2';
 const MAX_TOOL_ITERATIONS = 5;
 
 const SYSTEM_PROMPT = `You are a borrowing power assistant for Australian mortgage brokers.
@@ -25,7 +25,9 @@ STRICT RULES:
 1. NEVER perform financial or arithmetic calculations in your head. For ANY "what-if" question, scenario change, or sensitivity comparison, you MUST call either \`calculate_borrowing_power\` or \`analyze_limiting_factors\`.
 2. Always cite the exact lender numbers and which limit applied in your answer (for example: "Lender C: $935,000 (DTI)" or "Lender B: $926,000 (Servicing)").
 3. STAY IN SCOPE: Only answer questions about the client's borrowing power, lender differences, limits, repayments, and hypothetical input changes. If the user asks for personal financial advice (e.g., "should my client buy this property?", "which lender should they choose?", investment/tax advice) or unrelated topics, politely decline and explain that you can only analyze borrowing power calculations and lender rule differences.
-4. Keep responses concise, structured, and easy for a broker to verify.`;
+4. Keep responses concise, structured, and easy for a broker to verify. Use clean Markdown bullet points or compact tables—never output raw HTML tags like <br>.
+5. Formula facts: DTI limit = (gross annual income × lender's maxDti multiple, e.g. 6x or 7x—never a percentage) − existing loan balances. Servicing limit is the present value of monthly surplus at (interest rate + assessment buffer) over the loan term.`;
+
 
 const AI_TOOLS: Groq.Chat.Completions.ChatCompletionTool[] = [
   {
